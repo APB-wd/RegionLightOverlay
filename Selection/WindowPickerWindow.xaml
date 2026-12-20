@@ -1,0 +1,129 @@
+<Window x:Class="RegionLightOverlay.Selection.WindowPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="选择软件窗口"
+        AutomationProperties.AutomationId="WindowPicker"
+        Width="480" Height="540"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Background="{StaticResource WindowBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="Microsoft YaHei UI"
+        FontSize="13"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        KeyDown="Window_KeyDown">
+    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+        <Grid Margin="18">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <StackPanel>
+                    <TextBlock Text="选择软件窗口" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock x:Name="CountText" FontSize="11" Foreground="{StaticResource MutedBrush}"
+                               Margin="0,3,0,0" />
+                </StackPanel>
+                <Button Content="✕" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Style="{StaticResource IconButton}" Click="Cancel_Click" />
+            </Grid>
+
+            <Grid Grid.Row="1" Margin="0,12,0,0">
+                <TextBox x:Name="SearchBox" Height="32"
+                         AutomationProperties.AutomationId="SearchWindows"
+                         Background="{StaticResource SurfaceBrush}"
+                         Foreground="{StaticResource TextBrush}"
+                         CaretBrush="{StaticResource TextBrush}"
+                         BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                         Padding="8,0" VerticalContentAlignment="Center"
+                         TextChanged="SearchBox_TextChanged" />
+                <TextBlock Text="搜索窗口标题或进程名" Margin="10,0,0,0"
+                           VerticalAlignment="Center" IsHitTestVisible="False"
+                           FontSize="12" Foreground="{StaticResource MutedBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+
+            <ListBox x:Name="WindowList" Grid.Row="2" Margin="0,12,0,0"
+                     Background="Transparent" BorderThickness="0"
+                     Foreground="{StaticResource TextBrush}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     MouseDoubleClick="WindowList_MouseDoubleClick">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Margin" Value="0,0,0,4" />
+                        <Setter Property="Padding" Value="10,8" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd" Background="Transparent" CornerRadius="7"
+                                            Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{StaticResource SurfaceHoverBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{StaticResource SelectionBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding ProcessName}" FontSize="11"
+                                       Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Grid Grid.Row="3" Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="双击列表项也可以添加" FontSize="10.5"
+                           Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="刷新" Width="72"
+                        AutomationProperties.AutomationId="RefreshWindows"
+                        Style="{StaticResource GhostButton}" Click="Refresh_Click" />
+                <Button Grid.Column="3" Content="取消" Width="88"
+                        Style="{StaticResource GhostButton}" Click="Cancel_Click" />
+                <Button Grid.Column="5" Content="添加" Width="88"
+                        Style="{StaticResource PrimaryButton}" Click="Accept_Click" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
