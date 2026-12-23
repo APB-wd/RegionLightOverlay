@@ -11,6 +11,7 @@ internal sealed class OverlayService : IDisposable
     private const int FallbackTickMilliseconds = 500;
     private const int FollowThrottleMilliseconds = 16;
     private const int GammaThrottleMilliseconds = 25;
+    private const int ReconnectIntervalTicks = 4;
 
     private readonly Dictionary<string, TargetOverlay> _overlays = new();
     private readonly Dictionary<string, LightTarget> _targets = new();
@@ -21,6 +22,7 @@ internal sealed class OverlayService : IDisposable
     private readonly DispatcherTimer _gammaTimer;
 
     private bool _followPending;
+    private int _reconnectCountdown;
     private string? _gammaTargetId;
     private double _gammaGain = 1;
     private double _gammaPending = 1;
@@ -68,6 +70,9 @@ internal sealed class OverlayService : IDisposable
             {
                 _timer.Start();
             }
+
+            // 新加的目标下一拍就尝试接回窗口，不用等节流周期
+            _reconnectCountdown = 0;
         }
 
         var previousGammaOwner = RefreshGamma();
@@ -86,7 +91,7 @@ internal sealed class OverlayService : IDisposable
 
         if (target.WindowHandle != 0)
         {
-            _byHandle.Remove(new IntPtr(target.WindowHandle));
+            DropHandle(new IntPtr(target.WindowHandle), target);
         }
 
         if (_overlays.Remove(target.Id, out var overlay))
@@ -144,12 +149,26 @@ internal sealed class OverlayService : IDisposable
 
     private void FallbackTick()
     {
+        // 找回离线目标要枚举所有窗口并逐个查进程，不必每 500ms 做一次
+        if (_reconnectCountdown > 0)
+        {
+            _reconnectCountdown--;
+        }
+
+        var reconnect = _reconnectCountdown <= 0;
+        if (reconnect)
+        {
+            _reconnectCountdown = ReconnectIntervalTicks;
+        }
+
         foreach (var target in _targets.Values.ToArray())
         {
             if (target.Kind != TargetKind.Window) continue;
 
             if (target.WindowHandle == 0)
             {
+                if (!reconnect) continue;
+
                 var hwnd = WindowEnumerator.FindFor(target);
                 if (hwnd != IntPtr.Zero)
                 {
@@ -173,7 +192,7 @@ internal sealed class OverlayService : IDisposable
     {
         if (target.WindowHandle != 0)
         {
-            _byHandle.Remove(new IntPtr(target.WindowHandle));
+            DropHandle(new IntPtr(target.WindowHandle), target);
         }
 
         target.WindowHandle = handle.ToInt64();
@@ -185,6 +204,15 @@ internal sealed class OverlayService : IDisposable
         }
 
         RefreshHookScope();
+    }
+
+    // 两个目标可能重连到同一个窗口，只清掉属于自己的那条映射
+    private void DropHandle(IntPtr handle, LightTarget target)
+    {
+        if (_byHandle.TryGetValue(handle, out var owner) && ReferenceEquals(owner, target))
+        {
+            _byHandle.Remove(handle);
+        }
     }
 
     // 窗口事件钩子只挂到有目标窗口的进程上

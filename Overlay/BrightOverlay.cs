@@ -138,12 +138,18 @@ internal sealed class BrightOverlay : IDisposable
             _host, IntPtr.Zero, NativeMethods.GetModuleHandle(null), IntPtr.Zero);
         if (_mag == IntPtr.Zero)
         {
-            NativeMethods.ShowWindow(_host, NativeMethods.SW_HIDE);
+            // 建不出来就彻底销毁宿主，否则下次不会再尝试创建，只会留下一个空的置顶窗口
+            NativeMethods.DestroyWindow(_host);
+            _host = IntPtr.Zero;
             return false;
         }
 
         var transform = Magnification.IdentityTransform();
         Magnification.MagSetWindowTransform(_mag, ref transform);
+
+        // 新窗口没有内容，必须重新设一次采样源和色彩矩阵
+        _source = default;
+        _gain = 0;
 
         _placed = rect;
         RefreshAllFilters();

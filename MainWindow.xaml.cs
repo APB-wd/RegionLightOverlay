@@ -23,6 +23,9 @@ public partial class MainWindow : Window
     private AppSettings _settings = new();
     private bool _allowExit;
 
+    // 加载完成前不响应界面事件，否则会把还没装进列表的目标存成空配置
+    private bool _loaded;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -114,6 +117,7 @@ public partial class MainWindow : Window
         }
 
         UpdateEmptyHint();
+        _loaded = true;
     }
 
     private void AddFullScreen_Click(object sender, RoutedEventArgs e)
@@ -246,6 +250,9 @@ public partial class MainWindow : Window
 
     private void TopmostToggle_Changed(object sender, RoutedEventArgs e)
     {
+        // 加载过程中设置初始值也会触发这里，此时列表还是空的，不能落盘
+        if (!_loaded) return;
+
         _settings.PanelTopmost = TopmostToggle.IsChecked == true;
         Topmost = _settings.PanelTopmost;
         SaveTargets();
